@@ -1,0 +1,5 @@
+# 本地生成物 / 非网页资源
+*.pptx
+build_pptx.py
+assets/image.png
+.DS_Store

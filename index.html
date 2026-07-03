@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>人生不设限 · 跳出思维的框</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   青绿新中式 · THEME TOKENS  —  edit here to restyle everything
+   ============================================================ */
+:root{
+  /* 宣纸米白 paper */
+  --paper:#F4EFE3;
+  --paper-2:#EAE3D2;
+  --paper-edge:#E0D7C2;
+  /* 黛墨 ink */
+  --ink:#23241F;
+  --ink-soft:#4A4C43;
+  --ink-faint:#7C7E71;
+  /* 青绿 mineral-green accents */
+  --qing:#2E6E64;         /* 石青绿 primary */
+  --qing-deep:#1E4F49;    /* 黛青 deep */
+  --qing-bright:#3E9384;  /* 青绿 bright */
+  --qing-wash:rgba(46,110,100,.10);
+  --qing-wash-2:rgba(46,110,100,.18);
+  /* 朱砂 seal — used sparingly (seal marker / accents only) */
+  --zhu:#B0392B;
+
+  --font-serif:'Noto Serif SC',serif;
+  --font-sans:'Noto Sans SC',sans-serif;
+  --font-mono:'JetBrains Mono','Noto Sans SC',monospace;
+
+  --stage-bg:#15201d;
+  --slide-bg:var(--paper);
+
+  --ease:cubic-bezier(0.16,1,0.3,1);
+  --dur:0.7s;
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:var(--stage-bg);}
+.deck-viewport{position:fixed;inset:0;overflow:hidden;background:var(--stage-bg);}
+.deck-stage{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;transform-origin:0 0;background:var(--slide-bg);}
+
+.slide{
+  position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;
+  visibility:hidden;opacity:0;pointer-events:none;
+  background:var(--paper);
+  padding:96px 120px;
+  font-family:var(--font-sans);color:var(--ink);
+  /* 宣纸纹理 */
+  background-image:
+    radial-gradient(circle at 20% 15%, rgba(46,110,100,.045), transparent 45%),
+    radial-gradient(circle at 85% 85%, rgba(46,110,100,.05), transparent 40%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+}
+.slide.active,.slide.visible{visibility:visible;opacity:1;pointer-events:auto;z-index:1;}
+
+img,video,canvas,svg{max-width:100%;max-height:100%;}
+
+/* ---------- shared decorative bits ---------- */
+/* thin 界画 frame */
+.frame{position:absolute;inset:48px;border:1.5px solid var(--qing);opacity:.55;pointer-events:none;}
+.frame::before{content:"";position:absolute;inset:8px;border:1px solid var(--qing);opacity:.4;}
+/* corner 云纹 ticks */
+.corner{position:absolute;width:46px;height:46px;border:3px solid var(--qing-deep);opacity:.8;pointer-events:none;}
+.corner.tl{top:38px;left:38px;border-right:0;border-bottom:0;}
+.corner.tr{top:38px;right:38px;border-left:0;border-bottom:0;}
+.corner.bl{bottom:38px;left:38px;border-right:0;border-top:0;}
+.corner.br{bottom:38px;right:38px;border-left:0;border-top:0;}
+
+/* 印章 red seal */
+.seal{
+  position:absolute;bottom:70px;right:96px;
+  width:96px;height:96px;border-radius:10px;
+  border:3px solid var(--zhu);color:var(--zhu);
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-serif);font-weight:700;font-size:30px;line-height:1.05;
+  text-align:center;letter-spacing:2px;
+  transform:rotate(-4deg);opacity:.9;
+  box-shadow:inset 0 0 0 2px rgba(176,57,43,.25);
+}
+/* 企业 logo —— 每页右上角，透明底融入；置于内容页眉右侧的留白处，不压任何元素 */
+.deck-logo{position:absolute;top:44px;right:64px;height:44px;width:auto;z-index:50;
+  opacity:.82;pointer-events:none;
+  /* 轻微去饱和并压深，贴合宣纸青绿主色系，避免抢眼 */
+  filter:saturate(.72) brightness(.94);}
+/* 带装饰边框的页（第2页）：logo 移到边框内侧、云纹角标下方，避开画框与角标 */
+.slide.framed .deck-logo{top:104px;right:96px;}
+/* 深色背景页（结尾）上 logo 提亮为浅色，保证可读且和谐 */
+.slide-dark .deck-logo{filter:brightness(0) invert(1);opacity:.8;}
+/* page number */
+.pageno{position:absolute;bottom:52px;left:120px;font-family:var(--font-mono);font-size:22px;color:var(--ink-faint);letter-spacing:1px;}
+.brand{position:absolute;top:56px;left:120px;font-family:var(--font-serif);font-size:24px;color:var(--qing-deep);letter-spacing:6px;opacity:.75;}
+
+/* section tag */
+.tag{display:inline-flex;align-items:center;gap:14px;font-family:var(--font-serif);font-size:26px;color:var(--qing-deep);letter-spacing:4px;margin-bottom:26px;}
+.tag::before{content:"";width:44px;height:3px;background:var(--qing);}
+.tag .num{font-family:var(--font-mono);color:var(--zhu);font-weight:700;}
+
+h2.title{font-family:var(--font-serif);font-weight:700;font-size:76px;line-height:1.12;color:var(--ink);letter-spacing:2px;margin-bottom:14px;}
+.subtitle{font-size:30px;color:var(--ink-soft);font-weight:300;letter-spacing:2px;}
+.rule{width:120px;height:4px;background:linear-gradient(90deg,var(--qing),var(--qing-bright));margin:30px 0 40px;border-radius:2px;}
+
+/* reveal animation */
+.reveal{opacity:0;transform:translateY(34px);transition:opacity var(--dur) var(--ease),transform var(--dur) var(--ease);}
+.slide.visible .reveal{opacity:1;transform:none;}
+.slide.visible .reveal:nth-child(1){transition-delay:.05s;}
+.slide.visible .reveal:nth-child(2){transition-delay:.15s;}
+.slide.visible .reveal:nth-child(3){transition-delay:.25s;}
+.slide.visible .reveal:nth-child(4){transition-delay:.35s;}
+.slide.visible .reveal:nth-child(5){transition-delay:.45s;}
+.slide.visible .reveal:nth-child(6){transition-delay:.55s;}
+
+/* ============================================================
+   COVER
+   ============================================================ */
+.cover{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(46,110,100,.10), transparent 55%),
+    linear-gradient(160deg,var(--paper) 0%,var(--paper-2) 100%);}
+.cover .mountains{position:absolute;left:0;right:0;bottom:0;height:360px;opacity:.5;}
+.cover .kicker{font-family:var(--font-serif);font-size:30px;letter-spacing:14px;color:var(--qing-deep);margin-bottom:40px;}
+.cover h1{font-family:var(--font-serif);font-weight:900;font-size:150px;line-height:1.05;color:var(--ink);letter-spacing:6px;
+  text-shadow:2px 3px 0 rgba(46,110,100,.10);}
+.cover .en{font-family:var(--font-mono);font-size:26px;letter-spacing:8px;color:var(--qing);margin-top:26px;text-transform:uppercase;}
+.cover .who{margin-top:64px;font-size:36px;color:var(--ink-soft);letter-spacing:3px;font-weight:400;}
+.cover .who b{color:var(--qing-deep);font-weight:700;}
+.cover .divider{width:2px;height:120px;background:linear-gradient(var(--qing),transparent);margin:44px 0 0;}
+
+/* ============================================================
+   GUEST BIO
+   ============================================================ */
+.bio-slide{display:flex;flex-direction:column;height:100%;}
+/* 姓名：放大、加粗、突出 */
+.bio-name{font-family:var(--font-serif);font-size:100px;font-weight:900;color:var(--ink);letter-spacing:10px;
+  line-height:1.05;margin:10px 0 28px;text-shadow:2px 3px 0 var(--qing-wash);}
+.bio-body{margin-top:16px;}
+.bio-list{list-style:none;max-width:1500px;}
+/* 学历/身份标签：常规字重，不加粗 */
+.bio-list li{font-size:34px;font-weight:400;color:var(--ink-soft);padding:18px 0 18px 54px;position:relative;
+  border-bottom:1px dashed var(--paper-edge);letter-spacing:1px;line-height:1.4;}
+.bio-list li:last-child{border-bottom:0;}
+.bio-list li::before{content:"";position:absolute;left:0;top:30px;width:22px;height:22px;border:3px solid var(--qing);transform:rotate(45deg);}
+/* 过往出版作品占位区 */
+.works{margin-top:auto;padding-top:16px;}
+.works-cap{font-family:var(--font-serif);font-size:28px;color:var(--qing-deep);font-weight:600;letter-spacing:3px;margin-bottom:22px;}
+/* 六本书铺满内容宽度，两端对齐外侧、间隔拉大 */
+.works-row{display:flex;justify-content:space-between;align-items:flex-end;}
+.work-ph{width:206px;height:300px;display:flex;align-items:center;justify-content:center;}
+.work-ph span{font-size:24px;color:var(--ink-faint);letter-spacing:2px;}
+/* multiply 让书封白底溶入宣纸背景，与整体融为一体 */
+.work-ph img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;mix-blend-mode:multiply;}
+
+/* ============================================================
+   IMAGE SLIDE (schedule + themed images)
+   ============================================================ */
+.img-slide{display:flex;flex-direction:column;height:100%;}
+.img-head{display:flex;align-items:center;gap:28px;margin-bottom:26px;}
+.img-head h2{font-family:var(--font-serif);font-size:60px;font-weight:700;letter-spacing:2px;}
+.img-head .tag{margin:0;}
+.img-head .hint{font-size:26px;color:var(--ink-faint);letter-spacing:2px;line-height:1;}
+.img-wrap{flex:1;display:flex;align-items:center;justify-content:center;background:var(--paper-2);
+  border:1.5px solid var(--qing);border-radius:12px;padding:22px;box-shadow:10px 12px 0 var(--qing-wash);overflow:hidden;}
+/* multiply 让白底示意图的白色溶进宣纸卡片，深色线条保留 —— 与整体风格融为一体 */
+.img-wrap img{width:100%;height:100%;object-fit:contain;border-radius:6px;mix-blend-mode:multiply;}
+/* 深底截图（如课程安排）不做混合，避免被压成死黑 */
+.img-wrap img.img-solid{mix-blend-mode:normal;}
+/* 课程安排 —— 四张卡片左右排列 */
+.course-row{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:40px;align-items:stretch;margin-top:20px;}
+.course-card{background:var(--paper-2);border:1.5px solid var(--qing);border-radius:16px;padding:44px 36px;
+  box-shadow:8px 10px 0 var(--qing-wash);display:flex;flex-direction:column;align-items:center;text-align:center;position:relative;overflow:hidden;}
+.course-card::before{content:"";position:absolute;top:0;left:0;right:0;height:8px;background:linear-gradient(90deg,var(--qing),var(--qing-bright));}
+.course-card .c-idx{font-family:var(--font-mono);font-size:28px;font-weight:700;color:var(--zhu);letter-spacing:2px;}
+.course-card .c-kind{font-family:var(--font-serif);font-size:36px;font-weight:700;color:var(--qing-deep);letter-spacing:2px;margin:22px 0 20px;line-height:1.25;}
+.course-card .c-kind::after{content:"";display:block;width:52px;height:4px;background:var(--qing);margin:20px auto 0;border-radius:2px;}
+/* 课程名 —— 卡片视觉焦点，居中显示 */
+.course-card .c-name{flex:1;display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-serif);font-size:38px;font-weight:700;color:var(--ink);line-height:1.5;letter-spacing:1px;}
+
+/* ============================================================
+   CARD ROW (3 cases)
+   ============================================================ */
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:48px;margin-top:24px;}
+.case{background:var(--paper-2);border:1.5px solid var(--qing);border-radius:14px;padding:44px 40px;position:relative;
+  box-shadow:8px 10px 0 var(--qing-wash);display:flex;flex-direction:column;min-height:560px;}
+.case .idx{font-family:var(--font-mono);font-size:22px;color:var(--zhu);font-weight:700;letter-spacing:2px;}
+.case .theme{font-family:var(--font-serif);font-size:40px;font-weight:700;color:var(--qing-deep);margin:18px 0 26px;line-height:1.3;letter-spacing:1px;}
+.case .theme::after{content:"";display:block;width:60px;height:4px;background:var(--qing);margin-top:22px;border-radius:2px;}
+.case .body{font-size:32px;color:var(--ink-soft);line-height:1.65;letter-spacing:1px;margin-top:auto;}
+.case .quote{font-family:var(--font-serif);font-style:italic;color:var(--ink);font-size:33px;}
+
+/* ============================================================
+   PYRAMID (人生坐标金字塔) —— CSS 重绘，配色统一为青绿主题
+   ============================================================ */
+.pyramid-slide{display:flex;flex-direction:column;height:100%;}
+.pyramid-wrap{flex:1;display:flex;align-items:center;justify-content:center;gap:90px;margin-top:10px;}
+.pyramid{position:relative;flex:0 0 auto;}
+/* 截顶金字塔：每层为梯形（顶边窄、底边宽），斜边落在同一条轮廓线上；文字垂直居中，位于层内足够宽处 */
+.pyramid .tier{position:absolute;left:50%;transform:translateX(-50%);
+  display:flex;align-items:center;justify-content:center;text-align:center;
+  font-family:var(--font-serif);color:#fff;font-weight:700;letter-spacing:2px;
+  filter:drop-shadow(0 5px 12px rgba(30,79,73,.20));}
+.pyramid .tier span{padding:0 16px;line-height:1.25;text-shadow:1px 1px 2px rgba(0,0,0,.22);white-space:nowrap;}
+/* 四层：顶→底 绿→青→蓝，各自底色不同但同属青绿蓝色系；t1 为尖顶三角，文字置于下半宽处 */
+.pyramid .t1{top:0;   width:257px;height:160px;background:#3E9384;
+  clip-path:polygon(50% 0,100% 100%,0 100%);font-size:30px;align-items:flex-end;}
+.pyramid .t1 span{padding-bottom:14px;}
+.pyramid .t2{top:160px;width:471px;height:133px;background:#2E8C86;
+  clip-path:polygon(22.7% 0,77.3% 0,100% 100%,0 100%);font-size:30px;gap:56px;}
+.pyramid .t3{top:293px;width:685px;height:133px;background:#2C7EA0;
+  clip-path:polygon(15.61% 0,84.39% 0,100% 100%,0 100%);font-size:30px;gap:96px;}
+.pyramid .t4{top:426px;width:900px;height:134px;background:#215E86;
+  clip-path:polygon(11.96% 0,88.04% 0,100% 100%,0 100%);font-size:32px;}
+/* 图例/说明 —— 随点击依次出现 */
+.pyramid-legend{display:flex;flex-direction:column;gap:28px;max-width:540px;}
+.pyramid-legend .lg{display:flex;align-items:flex-start;gap:22px;
+  opacity:0;transform:translateX(30px);transition:opacity .5s var(--ease),transform .5s var(--ease);}
+.pyramid-legend .lg.show{opacity:1;transform:none;}
+.pyramid-legend .sw{flex:0 0 auto;width:30px;height:30px;border-radius:7px;margin-top:6px;}
+.pyramid-legend .lt{font-family:var(--font-serif);font-size:34px;font-weight:700;color:var(--ink);letter-spacing:1px;}
+.pyramid-legend .ld{font-size:26px;color:var(--ink-soft);line-height:1.5;margin-top:6px;}
+.pyr-hint{text-align:center;margin-top:24px;font-size:24px;color:var(--ink-faint);letter-spacing:3px;transition:opacity .4s var(--ease);}
+.pyr-hint.done{opacity:0;}
+
+/* ============================================================
+   BULLET / DILEMMA list
+   ============================================================ */
+.big-list{display:flex;flex-direction:column;gap:40px;margin-top:40px;max-width:1400px;}
+.big-list .row{display:flex;align-items:center;gap:44px;background:var(--paper-2);border-left:8px solid var(--qing);
+  border-radius:0 14px 14px 0;padding:44px 56px;box-shadow:6px 8px 0 var(--qing-wash);}
+.big-list .n{font-family:var(--font-mono);font-size:64px;font-weight:700;color:var(--qing);min-width:96px;}
+.big-list .txt{font-family:var(--font-serif);font-size:48px;font-weight:600;color:var(--ink);letter-spacing:1px;}
+
+/* ============================================================
+   ONE-LINER statement
+   ============================================================ */
+.statement{display:flex;flex-direction:column;justify-content:center;align-items:center;height:100%;text-align:center;
+  background:radial-gradient(circle at 50% 45%,var(--qing-wash),transparent 60%);}
+.statement .lead{font-family:var(--font-serif);font-size:34px;letter-spacing:8px;color:var(--qing-deep);margin-bottom:50px;}
+.statement h2{font-family:var(--font-serif);font-weight:900;font-size:118px;line-height:1.25;color:var(--ink);letter-spacing:4px;}
+.statement h2 em{font-style:normal;color:var(--qing);position:relative;}
+.statement h2 em::after{content:"";position:absolute;left:0;right:0;bottom:6px;height:18px;background:var(--qing-wash-2);z-index:-1;}
+.statement .sub{margin-top:56px;font-size:32px;color:var(--ink-soft);letter-spacing:3px;font-weight:300;}
+
+/* ============================================================
+   DATA comparison
+   ============================================================ */
+.data-row{display:grid;grid-template-columns:repeat(3,1fr);gap:44px;margin-top:48px;perspective:2000px;}
+.data-card{background:var(--paper-2);border:1.5px solid var(--qing);border-radius:14px;padding:56px 40px 0;
+  box-shadow:8px 10px 0 var(--qing-wash);display:flex;flex-direction:column;align-items:center;min-height:600px;text-align:center;overflow:hidden;
+  /* flip-up-from-bottom reveal (hidden until .show) */
+  opacity:0;transform:translateY(80px) rotateX(-90deg);transform-origin:center bottom;
+  transition:opacity .5s var(--ease),transform .7s var(--ease);}
+.data-card.show{opacity:1;transform:translateY(0) rotateX(0);}
+.data-card .cap{font-family:var(--font-serif);font-size:30px;color:var(--qing-deep);font-weight:600;letter-spacing:2px;}
+/* one side of the contrast: big number + tiny label */
+.data-card .side{margin-top:52px;}
+/* 顶部数字块统一高度：卡片一顶部多一行标签(40人)，锁定高度让下方数字/文案三卡对齐 */
+.data-card .side.hi{min-height:140px;display:flex;flex-direction:column;justify-content:flex-start;}
+.data-card .side .v{font-family:var(--font-mono);font-weight:700;font-size:82px;line-height:1;letter-spacing:1px;white-space:nowrap;}
+/* 描述文案与卡片标题（Midjourney / Mega 7 / ChatGPT）同字号 */
+.data-card .side .l{font-size:30px;color:var(--ink-faint);letter-spacing:1px;margin-top:16px;}
+.data-card .side .l.dark{color:var(--ink);}
+.data-card .side.hi .v{color:var(--qing);}
+.data-card .side.lo .v{color:var(--ink-soft);font-size:64px;}
+.data-card .op{font-family:var(--font-mono);color:var(--zhu);font-size:30px;font-weight:700;margin:34px 0;letter-spacing:2px;}
+/* the takeaway band, pinned to bottom */
+.data-card .punch{margin-top:auto;width:calc(100% + 80px);margin-left:-40px;background:var(--qing-deep);
+  color:var(--paper);font-family:var(--font-serif);font-size:30px;font-weight:600;letter-spacing:1px;
+  padding:26px 30px;line-height:1.4;}
+.data-hint{text-align:center;margin-top:36px;font-size:24px;color:var(--ink-faint);letter-spacing:3px;
+  transition:opacity .4s var(--ease);}
+.data-hint.done{opacity:0;}
+
+/* ============================================================
+   COORDINATE interactive (click modules)
+   ============================================================ */
+.coord{flex:1;display:grid;grid-template-columns:1fr 620px;gap:70px;align-items:stretch;min-height:0;}
+/* left column: cards centered so their top/bottom match the image card */
+.coord .left{position:relative;display:flex;flex-direction:column;justify-content:center;}
+.coord .modules{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:40px;height:88%;}
+.mod{background:var(--paper-2);border:2px solid var(--qing);border-radius:14px;padding:48px 44px;cursor:pointer;
+  transition:all .35s var(--ease);position:relative;overflow:hidden;box-shadow:5px 6px 0 var(--qing-wash);
+  display:flex;flex-direction:column;justify-content:center;}
+.mod:hover{transform:translateY(-6px);box-shadow:8px 12px 0 var(--qing-wash-2);}
+.mod .mt{font-family:var(--font-serif);font-size:52px;font-weight:700;color:var(--qing-deep);letter-spacing:1px;display:flex;align-items:center;gap:18px;}
+.mod .mt .dot{width:20px;height:20px;background:var(--zhu);border-radius:50%;}
+.mod .md{font-size:30px;color:var(--ink-soft);line-height:1.55;max-height:0;opacity:0;transition:all .45s var(--ease);}
+.mod.open{background:var(--qing-deep);border-color:var(--qing-deep);}
+.mod.open .mt{color:var(--paper);}
+.mod.open .md{max-height:200px;opacity:1;color:rgba(244,239,227,.92);margin-top:22px;}
+/* image card defines the shared top/bottom edges */
+.coord .art{display:flex;align-items:center;justify-content:center;background:var(--paper-2);border:1.5px solid var(--qing);
+  border-radius:14px;padding:18px;box-shadow:10px 12px 0 var(--qing-wash);height:88%;align-self:center;}
+.coord .art img{width:100%;height:100%;object-fit:contain;border-radius:8px;mix-blend-mode:multiply;}
+
+/* ============================================================
+   SPIRAL / progression
+   ============================================================ */
+.spiral{display:flex;align-items:center;justify-content:space-between;gap:0;margin-top:80px;}
+.step{flex:1;text-align:center;position:relative;}
+.step .ball{width:180px;height:180px;margin:0 auto;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:var(--paper-2);border:3px solid var(--qing);box-shadow:0 10px 30px var(--qing-wash-2);position:relative;z-index:2;}
+.step:nth-child(1) .ball{transform:translateY(120px);}
+.step:nth-child(2) .ball{transform:translateY(60px);}
+.step:nth-child(3) .ball{transform:translateY(0);}
+.step:nth-child(4) .ball{transform:translateY(-60px);background:var(--qing-deep);border-color:var(--qing-deep);}
+.step:nth-child(4) .ball .s-cn,.step:nth-child(4) .ball .s-en{color:var(--paper);}
+.step .s-cn{font-family:var(--font-serif);font-size:40px;font-weight:700;color:var(--qing-deep);letter-spacing:1px;}
+.step .s-en{font-family:var(--font-mono);font-size:20px;color:var(--ink-faint);margin-top:6px;text-transform:uppercase;}
+.step .arrow{position:absolute;top:50%;right:-30px;font-size:52px;color:var(--qing);z-index:3;}
+.spiral-note{text-align:center;margin-top:200px;font-family:var(--font-serif);font-size:34px;color:var(--ink-soft);letter-spacing:3px;}
+
+/* ============================================================
+   CLOSING
+   ============================================================ */
+.closing{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;height:100%;text-align:center;
+  background:linear-gradient(160deg,var(--qing-deep),var(--qing) 120%);}
+.closing h2{font-family:var(--font-serif);font-weight:900;font-size:120px;color:var(--paper);letter-spacing:8px;text-shadow:2px 3px 0 rgba(0,0,0,.15);}
+.closing .en{font-family:var(--font-mono);font-size:26px;letter-spacing:10px;color:rgba(244,239,227,.7);margin-top:30px;text-transform:uppercase;}
+.closing .who{margin-top:70px;font-size:34px;color:rgba(244,239,227,.9);letter-spacing:4px;}
+.closing .seal{border-color:var(--paper);color:var(--paper);box-shadow:inset 0 0 0 2px rgba(244,239,227,.25);}
+/* 封底右下角二维码：位于绿色背景内的右下角，圆角白底卡片，留白保证二维码完整、可扫 */
+.qr-card{position:absolute;bottom:48px;right:56px;z-index:60;
+  background:#fff;border-radius:18px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.30);}
+.qr-card img{display:block;width:220px;height:220px;object-fit:contain;border-radius:6px;}
+
+/* ---------- controls / chrome ---------- */
+.deck-controls{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:1000;display:flex;gap:14px;align-items:center;
+  background:rgba(30,79,73,.85);padding:10px 18px;border-radius:40px;backdrop-filter:blur(6px);}
+.deck-controls button{background:none;border:0;color:var(--paper);font-size:22px;cursor:pointer;padding:4px 10px;border-radius:20px;transition:background .2s;}
+.deck-controls button:hover{background:rgba(255,255,255,.15);}
+.deck-controls .count{color:var(--paper);font-family:var(--font-mono);font-size:18px;letter-spacing:1px;min-width:70px;text-align:center;}
+.progress{position:fixed;top:0;left:0;height:5px;background:linear-gradient(90deg,var(--qing-bright),var(--zhu));z-index:1001;transition:width .4s var(--ease);}
+
+.edit-hotzone{position:fixed;top:0;left:0;width:80px;height:80px;z-index:10000;}
+.edit-toggle{position:fixed;top:18px;left:18px;z-index:10001;background:var(--qing-deep);color:var(--paper);border:0;
+  width:52px;height:52px;border-radius:50%;font-size:22px;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .3s;box-shadow:0 4px 14px rgba(0,0,0,.25);}
+.edit-toggle.show{opacity:1;pointer-events:auto;}
+.edit-toggle.on{background:var(--zhu);}
+body.editing [contenteditable]{outline:2px dashed var(--qing);outline-offset:4px;border-radius:4px;}
+.edit-tip{position:fixed;top:80px;left:18px;z-index:10001;background:var(--ink);color:var(--paper);padding:8px 14px;border-radius:8px;font-size:15px;font-family:var(--font-sans);opacity:0;pointer-events:none;transition:opacity .3s;max-width:240px;line-height:1.5;}
+.edit-tip.show{opacity:.95;}
+
+@media print{
+  html,body{width:1920px;height:auto;overflow:visible;background:#fff;}
+  .deck-viewport{position:static;overflow:visible;background:#fff;}
+  .deck-stage{position:static;width:auto;height:auto;transform:none!important;background:none;}
+  .slide{position:relative;display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;
+    width:1920px;height:1080px;break-after:page;page-break-after:always;}
+  .slide .reveal{opacity:1!important;transform:none!important;}
+  .data-card,.pyramid-legend .lg{opacity:1!important;transform:none!important;}
+  .data-hint,.pyr-hint{display:none!important;}
+  .deck-controls,.progress,.edit-toggle,.edit-hotzone,.edit-tip{display:none!important;}
+}
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="deck-viewport">
+<main class="deck-stage" id="deckStage">
+
+<!-- 01 COVER -->
+<section class="slide cover active">
+  <img class="deck-logo" src="assets/logo-carbon.png" alt="碳基人 Carbon Life">
+  <svg class="mountains" viewBox="0 0 1920 360" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M0 360 L0 210 Q220 90 430 180 T860 150 Q1080 60 1300 170 T1720 140 Q1840 120 1920 170 L1920 360 Z" fill="rgba(46,110,100,.18)"/>
+    <path d="M0 360 L0 260 Q260 160 520 230 T1000 210 Q1240 140 1500 230 T1920 220 L1920 360 Z" fill="rgba(30,79,73,.28)"/>
+  </svg>
+  <div class="kicker reveal">认知定位课</div>
+  <h1 class="reveal" contenteditable="true">人生不设限</h1>
+  <div class="en reveal">Life · Beyond · The · Frame</div>
+  <div class="divider reveal"></div>
+  <div class="who reveal">分享人 &nbsp;<b>刘屈艳扬</b></div>
+  <div class="brand">跳出思维的框</div>
+</section>
+
+<!-- 02 GUEST BIO -->
+<section class="slide framed">
+  <img class="deck-logo" src="assets/logo-carbon.png" alt="碳基人 Carbon Life">
+  <div class="frame"></div>
+  <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+  <div class="bio-slide">
+    <div class="img-head reveal"><div class="tag" style="margin:0;"><span class="num">壹</span> 分享嘉宾</div><span class="hint">Introduction</span></div>
+    <div class="bio-body reveal">
+      <div class="bio-name">刘屈艳扬</div>
+      <ul class="bio-list">
+        <li>南京大学 学士 · 美国克莱蒙特大学 硕士 · 复旦大学 国际金融硕士</li>
+        <li>杭州碳基人文化有限公司 创始人</li>
+        <li>心理治疗师 · 畅销书作者 · 传记译者</li>
+      </ul>
+    </div>
+    <div class="works reveal">
+      <div class="works-cap">过往出版作品</div>
+      <div class="works-row">
+        <div class="work-ph"><img src="assets/book1.png" alt="出版作品 1"></div>
+        <div class="work-ph"><img src="assets/book2.png" alt="出版作品 2"></div>
+        <div class="work-ph"><img src="assets/book3.png" alt="出版作品 3"></div>
+        <div class="work-ph"><img src="assets/book4.png" alt="出版作品 4"></div>
+        <div class="work-ph"><img src="assets/book5.png" alt="出版作品 5"></div>
+        <div class="work-ph"><img src="assets/book6.png" alt="出版作品 6"></div>
+      </div>
+    </div>
+  </div>
+  <div class="pageno">02</div>
+</section>
+
+<!-- 03 COURSE SCHEDULE -->
+<section class="slide">
+  <img class="deck-logo" src="assets/logo-carbon.png" alt="碳基人 Carbon Life">
+  <div class="img-slide">
+    <div class="img-head reveal">
+      <div class="tag" style="margin:0;"><span class="num">贰</span> 课程安排</div>
+      <span class="hint">Course Agenda</span>
+    </div>
+    <div class="course-row">
+      <div class="course-card reveal"><div class="c-idx">01</div><div class="c-kind">定位梳理课</div><div class="c-name">人生不设限 · 跳出思维的框</div></div>
+      <div class="course-card reveal"><div class="c-idx">02</div><div class="c-kind">趋势认知课</div><div class="c-name">AI 时代下组织变革趋势及创业机会</div></div>
+      <div class="course-card reveal"><div class="c-idx">03</div><div class="c-kind">产品思维课</div><div class="c-name">认识飞书 · 企业数智化转型实践</div></div>
+      <div class="course-card reveal"><div class="c-idx">04</div><div class="c-kind">工具实操课</div><div class="c-name">用多维表格提升职场竞争力</div></div>
+    </div>
+  </div>
+  <div class="pageno">03</div>
+</section>
+
+<!-- 04 THREE CASES -->
+<section class="slide">
+  <img class="deck-logo" src="assets/logo-carbon.png" alt="碳基人 Carbon Life">
+  <div class="tag reveal"><span class="num">叁</span> 从社会变迁与人生发展看生涯</div>
+  <h2 class="title reveal" style="font-size:60px;">三个我们身边的故事</h2>
+  <div class="cards">
+    <div class="case reveal">
+      <div class="idx">CASE 01</div>
+      <div class="theme">海外名校博士生的迷茫</div>
+      <div class="body"><span class="quote">"绕了一大圈，发现搞研究不是自己想从事的工作，怎么办？"</span></div>
+    </div>
+    <div class="case reveal">
+      <div class="idx">CASE 02</div>
+      <div class="theme">毕业第一年，我已经换了八份工作</div>
+      <div class="body"><span class="quote">"我找不到自己究竟热爱什么？"</span></div>
+    </div>
+    <div class="case reveal">
+      <div class="idx">CASE 03</div>
+      <div class="theme">上班如上坟的 35 岁大厂打工人</div>
+      <div class="body"><span class="quote">"每天都很煎熬，但出去了又能找到什么工作呢？"</span></div>
+    </div>
+  </div>
+  <div class="pageno">04</div>
+</section>
+
+<!-- 05 COLLECTIVE DILEMMA -->
+<section class="slide">
+  <img class="deck-logo" src="assets/logo-carbon.png" alt="碳基人 Carbon Life">
+  <div class="tag reveal"><span class="num">肆</span> 现代人的群体性困境</div>
+  <h2 class="title reveal" style="font-size:60px;">三重普遍的时代焦虑</h2>
+  <div class="big-list">
+    <div class="row reveal"><div class="n">01</div><div class="txt">价值追求的困惑</div></div>
+    <div class="row reveal"><div class="n">02</div><div class="txt">如何在不确定性中寻求最优解</div></div>
+    <div class="row reveal"><div class="n">03</div><div class="txt">广泛性焦虑 &amp; 无助感</div></div>
+  </div>
+  <div class="pageno">05</div>
+</section>
+
+<!-- 06 STATEMENT -->
+<section class="slide">
+  <img class="deck-logo" src="assets/logo-carbon.png" alt="碳基人 Carbon Life">
+  <div class="statement">
+    <div class="lead reveal">时 代 的 底 层 逻 辑 正 在 改 变</div>
+    <h2 class="reveal">AI 正在<em>重置</em><br>财富分配的逻辑</h2>
+    <div class="sub reveal">当规则被改写，坐标系也必须重画</div>
+  </div>
+  <div class="pageno">06</div>
+</section>
+
+<!-- 07 PYRAMID · 人生坐标金字塔 -->
+<section class="slide">
+  <img class="deck-logo" src="assets/logo-carbon.png" alt="碳基人 Carbon Life">
+  <div class="pyramid-slide">
+    <div class="tag reveal"><span class="num">伍</span> 人生坐标金字塔</div>
+    <h2 class="title reveal" style="font-size:58px;">从底层逻辑到个体命运</h2>
+    <div class="pyramid-wrap reveal">
+      <div class="pyramid" style="width:900px;height:560px;">
+        <div class="tier t1"><span>个体命运</span></div>
+        <div class="tier t2"><span>大众生活</span><span>产业 / 组织</span></div>
+        <div class="tier t3"><span>价值信仰</span><span>历史文化秩序</span></div>
+        <div class="tier t4"><span>生产力发展水平</span></div>
+      </div>
+      <div>
+        <div class="pyramid-legend" id="pyrLegend">
+          <div class="lg"><span class="sw" style="background:#3E9384;"></span><div><div class="lt">个体命运</div><div class="ld">每个人的机遇与选择，站在整座金字塔之巅。</div></div></div>
+          <div class="lg"><span class="sw" style="background:#2E8C86;"></span><div><div class="lt">大众生活 · 产业 / 组织</div><div class="ld">时代的生活方式与产业形态，托起个体的舞台。</div></div></div>
+          <div class="lg"><span class="sw" style="background:#2C7EA0;"></span><div><div class="lt">价值信仰 · 历史文化秩序</div><div class="ld">社会共同的信念与秩序，塑造产业与生活的边界。</div></div></div>
+          <div class="lg"><span class="sw" style="background:#215E86;"></span><div><div class="lt">生产力发展水平</div><div class="ld">最底层的地基——生产力决定其上的一切结构。</div></div></div>
+        </div>
+        <div class="pyr-hint" id="pyrHint">— 点击，逐条浮现 · Click to reveal —</div>
+      </div>
+    </div>
+  </div>
+  <div class="pageno">07</div>
+</section>
+
+<!-- 08-11 WEALTH REDISTRIBUTION IMAGES -->
+<section class="slide">
+  <img class="deck-logo" src="assets/logo-carbon.png" alt="碳基人 Carbon Life">
+  <div class="img-slide">
+    <div class="img-head reveal"><div class="tag" style="margin:0;"><span class="num">陆</span> 财富重新分配 · 从工作看</div><span class="hint">Work</span></div>
+    <div class="img-wrap reveal"><img src="assets/4f378110-20ad-4aa1-aa01-b05d78e5f1d0.jpeg" alt="财富重分配·工作"></div>
+  </div>
+  <div class="pageno">08</div>
+</section>
+<section class="slide">
+  <img class="deck-logo" src="assets/logo-carbon.png" alt="碳基人 Carbon Life">
+  <div class="img-slide">
+    <div class="img-head reveal"><div class="tag" style="margin:0;"><span class="num">陆</span> 财富重新分配 · 从公司看</div><span class="hint">Company</span></div>
+    <div class="img-wrap reveal"><img src="assets/3ff3fc17-b8c3-429e-9d7b-32be1769ef25.jpeg" alt="财富重分配·公司"></div>
+  </div>
+  <div class="pageno">09</div>
+</section>
+<section class="slide">
+  <img class="deck-logo" src="assets/logo-carbon.png" alt="碳基人 Carbon Life">
+  <div class="img-slide">
+    <div class="img-head reveal"><div class="tag" style="margin:0;"><span class="num">陆</span> 财富重新分配 · 从教育看</div><span class="hint">Education</span></div>
+    <div class="img-wrap reveal"><img src="assets/91a2136f-51c4-4543-a784-c62c41769e20.jpeg" alt="财富重分配·教育"></div>
+  </div>
+  <div class="pageno">10</div>
+</section>
+<section class="slide">
+  <img class="deck-logo" src="assets/logo-carbon.png" alt="碳基人 Carbon Life">
+  <div class="img-slide">
+    <div class="img-head reveal"><div class="tag" style="margin:0;"><span class="num">陆</span> 财富重新分配 · 从国家竞争力看</div><span class="hint">National Power</span></div>
+    <div class="img-wrap reveal"><img src="assets/0a17f5d5-6382-4449-a2cc-e4d41967845a.jpeg" alt="财富重分配·国家竞争力"></div>
+  </div>
+  <div class="pageno">11</div>
+</section>
+
+<!-- 11 DATA COMPARISON -->
+<section class="slide">
+  <img class="deck-logo" src="assets/logo-carbon.png" alt="碳基人 Carbon Life">
+  <div class="tag reveal"><span class="num">柒</span> 数据比语言更有说服力</div>
+  <h2 class="title reveal" style="font-size:58px;">三个数字，看懂时代的失衡</h2>
+  <div class="data-row" id="dataRow">
+    <div class="data-card">
+      <div class="cap">Midjourney</div>
+      <div class="side hi"><div class="v">$100亿</div><div class="l">40人</div></div>
+      <div class="op">÷</div>
+      <div class="side lo"><div class="v">$2.5亿</div><div class="l">人均创造价值</div></div>
+      <div class="punch">小团队，撑起大估值</div>
+    </div>
+    <div class="data-card">
+      <div class="cap">Mega 7</div>
+      <div class="side hi"><div class="v">$21.7万亿</div></div>
+      <div class="op">vs</div>
+      <div class="side lo"><div class="v">$4.44万亿</div><div class="l dark">日本GDP</div></div>
+      <div class="punch">七家公司，胜过一个大国</div>
+    </div>
+    <div class="data-card">
+      <div class="cap">ChatGPT</div>
+      <div class="side hi"><div class="v">2个月</div></div>
+      <div class="op">vs</div>
+      <div class="side lo"><div class="v">54个月</div><div class="l">Facebook</div></div>
+      <div class="punch">用户破亿的速度</div>
+    </div>
+  </div>
+  <div class="data-hint" id="dataHint">— 点击，逐张浮现 · Click to reveal —</div>
+  <div class="pageno">12</div>
+</section>
+
+<!-- 12 SPIRAL PROGRESSION -->
+<section class="slide">
+  <img class="deck-logo" src="assets/logo-carbon.png" alt="碳基人 Carbon Life">
+  <div class="tag reveal"><span class="num">捌</span> 反过来看当下的你</div>
+  <h2 class="title reveal" style="font-size:58px;">螺旋递进 · 向上生长</h2>
+  <div class="spiral">
+    <div class="step reveal"><div class="ball"><div class="s-cn">选专业</div><div class="s-en">Major</div></div><span class="arrow">➜</span></div>
+    <div class="step reveal"><div class="ball"><div class="s-cn">选职业</div><div class="s-en">Career</div></div><span class="arrow">➜</span></div>
+    <div class="step reveal"><div class="ball"><div class="s-cn">搞事业</div><div class="s-en">Venture</div></div><span class="arrow">➜</span></div>
+    <div class="step reveal"><div class="ball"><div class="s-cn">建资产</div><div class="s-en">Assets</div></div></div>
+  </div>
+  <div class="spiral-note reveal">每一步都不是终点，而是向上盘旋的一圈</div>
+  <div class="pageno">13</div>
+</section>
+
+<!-- 13-17 · AI 时代：如何找到个体坐标系 (统一主题) -->
+<!-- 13 · 护城河 一 -->
+<section class="slide">
+  <img class="deck-logo" src="assets/logo-carbon.png" alt="碳基人 Carbon Life">
+  <div class="img-slide">
+    <div class="img-head reveal"><div class="tag" style="margin:0;"><span class="num">玖</span> AI 时代 · 如何找到个体坐标系</div><span class="hint">Coordinate Ⅰ</span></div>
+    <div class="img-wrap reveal"><img src="assets/fae7734a-837d-461e-8a71-e9b6da0ee7a1.jpeg" alt="个体坐标系 1"></div>
+  </div>
+  <div class="pageno">14</div>
+</section>
+<!-- 14 · 护城河 二 -->
+<section class="slide">
+  <img class="deck-logo" src="assets/logo-carbon.png" alt="碳基人 Carbon Life">
+  <div class="img-slide">
+    <div class="img-head reveal"><div class="tag" style="margin:0;"><span class="num">玖</span> AI 时代 · 如何找到个体坐标系</div><span class="hint">Coordinate Ⅱ</span></div>
+    <div class="img-wrap reveal"><img src="assets/3422e5e9-0b57-45a7-9f55-ac191be1d05b.jpeg" alt="个体坐标系 2"></div>
+  </div>
+  <div class="pageno">15</div>
+</section>
+<!-- 15 · 坐标系互动 (原第 13 页，移到此处) -->
+<section class="slide">
+  <img class="deck-logo" src="assets/logo-carbon.png" alt="碳基人 Carbon Life">
+  <div class="img-slide">
+    <div class="img-head reveal"><div class="tag" style="margin:0;"><span class="num">玖</span> AI 时代 · 如何找到个体坐标系</div><span class="hint">Coordinate Ⅲ</span></div>
+    <div class="coord">
+      <div class="left">
+        <div class="modules">
+          <div class="mod reveal" onclick="this.classList.toggle('open')">
+            <div class="mt"><span class="dot"></span>热爱</div>
+            <div class="md">什么事让你愿意投入，且不觉得消耗——它是护城河的地基。</div>
+          </div>
+          <div class="mod reveal" onclick="this.classList.toggle('open')">
+            <div class="mt"><span class="dot"></span>能力</div>
+            <div class="md">你能做得比多数人好，且能被 AI 放大而非替代的技能。</div>
+          </div>
+          <div class="mod reveal" onclick="this.classList.toggle('open')">
+            <div class="mt"><span class="dot"></span>价值</div>
+            <div class="md">市场与社会愿意为之付费的真实需求，连接热爱与能力。</div>
+          </div>
+          <div class="mod reveal" onclick="this.classList.toggle('open')">
+            <div class="mt"><span class="dot"></span>趋势</div>
+            <div class="md">顺着 AI 重置财富的方向，而不是逆流而立。</div>
+          </div>
+        </div>
+      </div>
+      <div class="art reveal"><img src="assets/img_v3_02137_e7070c10-c14d-4e82-8b44-efa60716312g.jpg" alt="个体坐标系"></div>
+    </div>
+  </div>
+  <div class="pageno">16</div>
+</section>
+<!-- 16 · 护城河 三 -->
+<section class="slide">
+  <img class="deck-logo" src="assets/logo-carbon.png" alt="碳基人 Carbon Life">
+  <div class="img-slide">
+    <div class="img-head reveal"><div class="tag" style="margin:0;"><span class="num">玖</span> AI 时代 · 如何找到个体坐标系</div><span class="hint">Coordinate Ⅳ</span></div>
+    <div class="img-wrap reveal"><img src="assets/25d36c47-db43-4866-a6da-9386eba8639a.jpeg" alt="个体坐标系 3"></div>
+  </div>
+  <div class="pageno">17</div>
+</section>
+<!-- 17 · 护城河 四 -->
+<section class="slide">
+  <img class="deck-logo" src="assets/logo-carbon.png" alt="碳基人 Carbon Life">
+  <div class="img-slide">
+    <div class="img-head reveal"><div class="tag" style="margin:0;"><span class="num">玖</span> AI 时代 · 如何找到个体坐标系</div><span class="hint">Coordinate Ⅴ</span></div>
+    <div class="img-wrap reveal"><img src="assets/36d5c879-0fa2-4bf1-bf59-dc8e389b1aed.jpeg" alt="个体坐标系 4"></div>
+  </div>
+  <div class="pageno">18</div>
+</section>
+
+<!-- 18 CLOSING -->
+<section class="slide slide-dark">
+  <img class="deck-logo" src="assets/logo-carbon.png" alt="碳基人 Carbon Life">
+  <div class="closing">
+    <h2 class="reveal">人生不设限</h2>
+    <div class="en reveal">Stay · Unframed</div>
+    <div class="who reveal">感谢聆听 · 刘屈艳扬</div>
+    <div class="qr-card reveal"><img src="assets/feishu-qr.png" alt="飞书二维码"></div>
+  </div>
+  <div class="pageno" style="color:rgba(244,239,227,.6);">19</div>
+</section>
+
+</main>
+</div>
+
+<div class="deck-controls">
+  <button id="prevBtn">‹</button>
+  <span class="count" id="count">1 / 19</span>
+  <button id="nextBtn">›</button>
+</div>
+
+<div class="edit-hotzone" id="editHotzone"></div>
+<button class="edit-toggle" id="editToggle" title="编辑模式 (E)">✏️</button>
+<div class="edit-tip" id="editTip">编辑模式已开启：直接点击文字修改，改动自动保存到本地。再次点击按钮或按 E 退出。</div>
+
+<script>
+class Deck{
+  constructor(){
+    this.slides=[...document.querySelectorAll('.slide')];
+    this.i=0;
+    this.stage=document.getElementById('deckStage');
+    this.count=document.getElementById('count');
+    this.progress=document.getElementById('progress');
+    this.scale();window.addEventListener('resize',()=>this.scale());
+    this.keys();this.touch();this.wheel();this.clickStage();
+    document.getElementById('prevBtn').onclick=()=>this.go(this.i-1);
+    document.getElementById('nextBtn').onclick=()=>this.go(this.i+1);
+    this.restore();this.show(0);
+  }
+  scale(){const f=Math.min(innerWidth/1920,innerHeight/1080);
+    const x=(innerWidth-1920*f)/2,y=(innerHeight-1080*f)/2;
+    this.stage.style.transform=`translate(${x}px,${y}px) scale(${f})`;}
+  show(n){this.i=Math.max(0,Math.min(n,this.slides.length-1));
+    this.slides.forEach((s,k)=>{s.classList.toggle('active',k===this.i);s.classList.toggle('visible',k===this.i);});
+    this.count.textContent=`${this.i+1} / ${this.slides.length}`;
+    this.progress.style.width=((this.i+1)/this.slides.length*100)+'%';
+    this.resetStage();}
+  /* staged reveal: data-slide cards, or pyramid legend rows — one item per click */
+  resetStage(){
+    const cur=this.slides[this.i];
+    const row=document.getElementById('dataRow');
+    const leg=document.getElementById('pyrLegend');
+    this.stageItems=null;this.stageHint=null;this.staged=null;
+    if(row&&cur.contains(row)){this.stageItems=[...row.querySelectorAll('.data-card')];this.stageHint=document.getElementById('dataHint');}
+    else if(leg&&cur.contains(leg)){this.stageItems=[...leg.querySelectorAll('.lg')].reverse();this.stageHint=document.getElementById('pyrHint');}
+    if(this.stageItems){this.staged=0;this.stageItems.forEach(c=>c.classList.remove('show'));
+      if(this.stageHint)this.stageHint.classList.remove('done');}}
+  stageNext(){if(!this.stageItems||this.staged>=this.stageItems.length)return false;
+    this.stageItems[this.staged].classList.add('show');this.staged++;
+    if(this.staged>=this.stageItems.length&&this.stageHint)this.stageHint.classList.add('done');
+    return true;}
+  go(n){
+    /* forward on a staged slide reveals items one-by-one before advancing */
+    if(this.staged!=null&&n>this.i){if(this.stageNext())return;}
+    this.show(n);}
+  keys(){addEventListener('keydown',e=>{
+    if(e.target.isContentEditable)return;
+    if(['ArrowRight','ArrowDown',' ','PageDown'].includes(e.key)){e.preventDefault();this.go(this.i+1);}
+    if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();this.go(this.i-1);}
+    if(e.key==='Home')this.go(0);if(e.key==='End')this.go(this.slides.length-1);
+    if(e.key==='e'||e.key==='E')toggleEdit();
+  });}
+  touch(){let x0=null;addEventListener('touchstart',e=>x0=e.touches[0].clientX,{passive:true});
+    addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;
+      if(Math.abs(dx)>60)this.go(this.i+(dx<0?1:-1));x0=null;},{passive:true});}
+  wheel(){let t=0;addEventListener('wheel',e=>{const now=Date.now();if(now-t<800)return;
+    if(Math.abs(e.deltaY)<30)return;t=now;this.go(this.i+(e.deltaY>0?1:-1));},{passive:true});}
+  clickStage(){this.stage.addEventListener('click',e=>{
+    if(e.target.isContentEditable||e.target.closest('.mod, .deck-controls, .edit-toggle'))return;
+    if(this.stageItems&&this.staged<this.stageItems.length){this.stageNext();}
+  });}
+  save(){const data={};document.querySelectorAll('[contenteditable]').forEach((el,k)=>data[k]=el.innerHTML);
+    localStorage.setItem('rsbsx_edits',JSON.stringify(data));}
+  restore(){try{const d=JSON.parse(localStorage.getItem('rsbsx_edits')||'{}');
+    document.querySelectorAll('[contenteditable]').forEach((el,k)=>{if(d[k]!=null)el.innerHTML=d[k];});}catch(e){}}
+}
+const deck=new Deck();
+
+/* edit mode */
+const hot=document.getElementById('editHotzone'),tog=document.getElementById('editToggle'),tip=document.getElementById('editTip');
+let editing=false,hideT=null;
+function showTog(){clearTimeout(hideT);tog.classList.add('show');}
+function hideTog(){hideT=setTimeout(()=>{if(!editing)tog.classList.remove('show');},400);}
+hot.addEventListener('mouseenter',showTog);hot.addEventListener('mouseleave',hideTog);
+tog.addEventListener('mouseenter',showTog);tog.addEventListener('mouseleave',hideTog);
+function toggleEdit(){editing=!editing;document.body.classList.toggle('editing',editing);
+  tog.classList.toggle('on',editing);tog.classList.add('show');
+  tip.classList.toggle('show',editing);
+  if(!editing){deck.save();setTimeout(()=>tip.classList.remove('show'),200);tog.classList.remove('show');}
+}
+tog.addEventListener('click',toggleEdit);
+document.addEventListener('input',e=>{if(e.target.isContentEditable)deck.save();});
+</script>
+</body>
+</html>

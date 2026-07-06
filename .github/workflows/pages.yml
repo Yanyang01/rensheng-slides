@@ -1,0 +1,92 @@
+# Detects publish directory, prints diagnostics, uploads artifact, and deploys to GitHub Pages
+# Triggers on pushes to main/master and manual dispatch
+name: pages-build-deployment
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+# Required permissions for Pages upload + deployment
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Allow only one concurrent deployment
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Build (if Node project)
+        run: |
+          if [ -f package.json ]; then
+            echo "Detected package.json — installing and building"
+            npm ci
+            # try common build targets (adjust your project's build script if needed)
+            if npm run build --if-present; then
+              echo "npm run build completed"
+            else
+              echo "npm run build failed or missing; continuing so diagnostics can run"
+            fi
+          else
+            echo "No package.json — skipping Node build step"
+          fi
+
+      - name: Detect publish directory (and verify index.html)
+        id: detect
+        run: |
+          set -e
+          echo "Looking for a publish directory that contains index.html..."
+          candidates="build public docs _site"
+          for d in $candidates; do
+            if [ -d "$d" ] && [ -f "$d/index.html" ]; then
+              echo "Found publish directory: $d"
+              echo "found=$d" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          # fallback: repo root
+          if [ -f index.html ]; then
+            echo "Found index.html in repo root"
+            echo "found=." >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # nothing found — print helpful diagnostics and fail
+          echo "No publish directory found among: $candidates and no index.html at repo root"
+          echo "found=" >> "$GITHUB_OUTPUT"
+          exit 1
+
+      - name: Show build output (diagnostics)
+        if: steps.detect.outputs.found != ''
+        run: |
+          echo "Publish dir: ${{ steps.detect.outputs.found }}"
+          echo "Listing files (top-level) in publish dir:"
+          ls -la "${{ steps.detect.outputs.found }}" || true
+          echo "Count files recursively:"
+          find "${{ steps.detect.outputs.found }}" -maxdepth 3 -type f | wc -l || true
+
+      - name: Upload pages artifact
+        if: steps.detect.outputs.found != ''
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ steps.detect.outputs.found }}
+
+      - name: Deploy to GitHub Pages
+        id: deploy
+        if: steps.detect.outputs.found != ''
+        uses: actions/deploy-pages@v4
